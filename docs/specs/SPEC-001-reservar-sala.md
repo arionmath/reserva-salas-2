@@ -1,6 +1,6 @@
 # SPEC-001 · Reservar sala
 
-- **Situação:** aprovada · CA-1 pronto · CA-3 no Lab 1 · CA-2 no Lab 3
+- **Situação:** aprovada · CA-1 pronto · CA-3 em andamento (mensagem) · CA-2 no Lab 3
 - **Dono:** coordenação do curso
 
 ## Problema
@@ -15,7 +15,8 @@ Professores (fazem a reserva) e secretaria (consulta a agenda). Cerca de 80 prof
 - **CA-2** · Dado uma reserva no lab-1 das 14h às 16h, quando outra pessoa pede o lab-1 das 15h às 17h,
   então recebe 409 com a mensagem do conflito. Horário encostado (16h às 18h) **não** é conflito.
   Outra sala no mesmo horário **não** é conflito.
-- **CA-3** · Dado o horário atual, quando peço uma reserva que começa no passado, então recebo 400.
+- **CA-3** · Dado o horário atual, quando peço uma reserva que começa no passado, então recebo 400
+  com uma mensagem que informa a hora atual e que o início precisa ser agora ou depois.
 
 ## Fora de escopo
 Cancelamento (SPEC-002), reserva recorrente, aprovação, notificação por e-mail, login.

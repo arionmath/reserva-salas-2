@@ -52,4 +52,13 @@ test('CA-3: início exatamente agora é aceito (borda)', () => {
   assert.equal(r.status, 201);
 });
 
+test('CA-3: mensagem do erro no passado informa a hora atual', () => {
+  // Dado que agora são 08h
+  const r = criarReserva([], pedido({ inicio: '2026-12-01T07:00:00-03:00' }), AGORA);
+  // Então a mensagem diz a hora atual e o que fazer
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /Hora atual: 08:00/);
+  assert.match(r.erro, /agora ou depois/i);
+});
+
 // Lab 3: escreva aqui os testes do CA-2 ANTES de mexer em src/reservas.js.
