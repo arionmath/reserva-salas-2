@@ -24,7 +24,10 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   }
   if (fim <= inicio) return { status: 400, erro: 'O fim precisa ser depois do início' };
 
-  // TODO CA-3 (SPEC-001): reserva que começa no passado é recusada com 400. (Lab 1)
+  if (inicio < agora) {
+    return { status: 400, erro: 'Reserva no passado: o início precisa ser agora ou depois' };
+  }
+
   // TODO CA-2 (SPEC-001): conflito de horário na mesma sala é recusado com 409. (Lab 3, teste antes!)
 
   const reserva = {
