@@ -99,7 +99,7 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
     if (r.sala !== pedido.sala || r.status === 'cancelada') return false;
     const outroInicio = new Date(r.inicio);
     const outroFim = new Date(r.fim);
-    return inicio < outroFim && fim > outroInicio;
+    return inicio <= outroFim && fim > outroInicio;
   });
   if (conflito) {
     return {
