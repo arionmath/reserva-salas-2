@@ -4,6 +4,7 @@
 import { salaExiste } from './salas.js';
 
 const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
+const DURACAO_MAXIMA_SEGUNDOS = 4 * 60 * 60;
 
 // Hora atual em -03:00 (fuso da faculdade, sem horário de verão) no formato HH:mm.
 function horaAtualEmFortaleza(agora) {
@@ -42,6 +43,11 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
       status: 400,
       erro: `Reserva no passado: o início precisa ser agora ou depois. Hora atual: ${horaAtualEmFortaleza(agora)}`,
     };
+  }
+
+  const duracaoSegundos = Math.floor((fim.getTime() - inicio.getTime()) / 1000);
+  if (duracaoSegundos > DURACAO_MAXIMA_SEGUNDOS) {
+    return { status: 400, erro: 'Duração máxima: 4 horas' };
   }
 
   // TODO CA-2 (SPEC-001): conflito de horário na mesma sala é recusado com 409. (Lab 3, teste antes!)

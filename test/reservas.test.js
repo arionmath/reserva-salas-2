@@ -61,4 +61,31 @@ test('CA-3: mensagem do erro no passado informa a hora atual', () => {
   assert.match(r.erro, /agora ou depois/i);
 });
 
+test('CA-5: reserva de exatamente 4 horas é aceita (borda)', () => {
+  const r = criarReserva([], pedido({
+    inicio: '2026-12-01T14:00:00-03:00',
+    fim: '2026-12-01T18:00:00-03:00',
+  }), AGORA);
+  assert.equal(r.status, 201);
+});
+
+test('CA-5: 4h00m01s já é recusada (precisão em segundos)', () => {
+  const r = criarReserva([], pedido({
+    inicio: '2026-12-01T14:00:00-03:00',
+    fim: '2026-12-01T18:00:01-03:00',
+  }), AGORA);
+  assert.equal(r.status, 400);
+  assert.equal(r.reserva, undefined);
+});
+
+test('CA-5: reserva com mais de 4 horas devolve 400 dizendo o limite', () => {
+  const r = criarReserva([], pedido({
+    inicio: '2026-12-01T14:00:00-03:00',
+    fim: '2026-12-01T18:01:00-03:00',
+  }), AGORA);
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /4 horas/);
+  assert.equal(r.reserva, undefined);
+});
+
 // Lab 3: escreva aqui os testes do CA-2 ANTES de mexer em src/reservas.js.
