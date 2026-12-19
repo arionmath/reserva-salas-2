@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva } from '../src/reservas.js';
+import { criarReserva, cancelarReserva } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -162,15 +162,6 @@ const reservaParaCancelar = (extra = {}) => ({
   ...extra,
 });
 
-// A função `cancelarReserva` será exportada por src/reservas.js quando a SPEC-002
-// for implementada. O import dinâmico mantém os testes atuais rodando enquanto
-// os novos ficam vermelhos por falta da função.
-async function obterCancelarReserva() {
-  const mod = await import('../src/reservas.js');
-  assert.equal(typeof mod.cancelarReserva, 'function', 'src/reservas.js deve exportar cancelarReserva');
-  return mod.cancelarReserva;
-}
-
 test('RN-7: reserva criada nasce com status ativa', () => {
   const r = criarReserva([], pedido(), AGORA);
   assert.equal(r.status, 201);
@@ -178,7 +169,6 @@ test('RN-7: reserva criada nasce com status ativa', () => {
 });
 
 test('CA-2: horário de reserva cancelada volta a ficar livre', async () => {
-  const cancelarReserva = await obterCancelarReserva();
   const criada = criarReserva([], pedido(), AGORA);
   assert.equal(criada.status, 201);
 
@@ -196,7 +186,6 @@ test('CA-2: horário de reserva cancelada volta a ficar livre', async () => {
 });
 
 test('CA-3: cancelar id inexistente devolve 404', async () => {
-  const cancelarReserva = await obterCancelarReserva();
   const r = cancelarReserva([], '999', 'prof.ana', AGORA);
   assert.equal(r.status, 404);
   assert.equal(r.erro, 'reserva não encontrada');
@@ -204,7 +193,6 @@ test('CA-3: cancelar id inexistente devolve 404', async () => {
 });
 
 test('CA-4: responsável diferente recebe 403 e a reserva continua ativa', async () => {
-  const cancelarReserva = await obterCancelarReserva();
   const reserva = reservaParaCancelar();
   const antes = JSON.parse(JSON.stringify([reserva]));
 
@@ -216,7 +204,6 @@ test('CA-4: responsável diferente recebe 403 e a reserva continua ativa', async
 });
 
 test('RN-2: comparação de responsável é exata (Prof.Ana ≠ prof.ana)', async () => {
-  const cancelarReserva = await obterCancelarReserva();
   const reserva = reservaParaCancelar();
 
   for (const responsavel of ['Prof.Ana', 'prof.ana ']) {
@@ -228,7 +215,6 @@ test('RN-2: comparação de responsável é exata (Prof.Ana ≠ prof.ana)', asyn
 });
 
 test('CA-5: cancelar reserva já cancelada devolve 409 e mantém o status', async () => {
-  const cancelarReserva = await obterCancelarReserva();
   const reserva = reservaParaCancelar({ status: 'cancelada' });
   const antes = JSON.parse(JSON.stringify([reserva]));
 
@@ -239,7 +225,6 @@ test('CA-5: cancelar reserva já cancelada devolve 409 e mantém o status', asyn
 });
 
 test('CA-6: reserva com início no passado devolve 409 e não muda', async () => {
-  const cancelarReserva = await obterCancelarReserva();
   const reserva = reservaParaCancelar({
     inicio: '2026-12-01T07:00:00-03:00',
     fim: '2026-12-01T09:00:00-03:00',
@@ -253,7 +238,6 @@ test('CA-6: reserva com início no passado devolve 409 e não muda', async () =>
 });
 
 test('CA-10: início exatamente agora devolve 409 e a reserva continua ativa', async () => {
-  const cancelarReserva = await obterCancelarReserva();
   const reserva = reservaParaCancelar({
     inicio: '2026-12-01T08:00:00-03:00',
     fim: '2026-12-01T10:00:00-03:00',
@@ -269,7 +253,6 @@ test('CA-10: início exatamente agora devolve 409 e a reserva continua ativa', a
 });
 
 test('CA-9: id com formato inválido devolve 400 e não altera reservas', async () => {
-  const cancelarReserva = await obterCancelarReserva();
   const reserva = reservaParaCancelar();
   const antes = JSON.parse(JSON.stringify([reserva]));
 
@@ -283,7 +266,6 @@ test('CA-9: id com formato inválido devolve 400 e não altera reservas', async 
 });
 
 test('RN-9: responsável ausente prevalece sobre id inválido (400)', async () => {
-  const cancelarReserva = await obterCancelarReserva();
   const reserva = reservaParaCancelar();
 
   const r = cancelarReserva([reserva], 'abc', '', AGORA);
@@ -292,15 +274,12 @@ test('RN-9: responsável ausente prevalece sobre id inválido (400)', async () =
 });
 
 test('RN-9: id inexistente prevalece sobre responsável errado (404)', async () => {
-  const cancelarReserva = await obterCancelarReserva();
-
   const r = cancelarReserva([], '999', 'prof.bruno', AGORA);
   assert.equal(r.status, 404);
   assert.equal(r.erro, 'reserva não encontrada');
 });
 
 test('RN-9: reserva cancelada prevalece sobre já iniciada (409)', async () => {
-  const cancelarReserva = await obterCancelarReserva();
   const reserva = reservaParaCancelar({
     status: 'cancelada',
     inicio: '2026-12-01T07:00:00-03:00',
