@@ -13,6 +13,11 @@ function horaAtualEmFortaleza(agora) {
   return `${hh}:${mm}`;
 }
 
+export function filtrarPorSala(reservas, sala) {
+  if (!sala) return reservas;
+  return reservas.filter((r) => r.sala === sala);
+}
+
 /**
  * Tenta criar uma reserva.
  * @param {Array} reservas  reservas que já existem

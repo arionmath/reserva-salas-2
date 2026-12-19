@@ -37,3 +37,33 @@ test('JSON inválido devolve 400', async () => {
   const resp = await fetch(`${base}/reservas`, { method: 'POST', body: '{isso não é json' });
   assert.equal(resp.status, 400);
 });
+
+test('CA-4: GET /reservas?sala=lab-1 devolve só as reservas do lab-1', async () => {
+  const pedir = (corpo) =>
+    fetch(`${base}/reservas`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(corpo),
+    });
+
+  // Dado uma reserva no lab-1 e outra no lab-2
+  await pedir({ sala: 'lab-1', inicio: '2026-12-03T09:00:00-03:00', fim: '2026-12-03T10:00:00-03:00', responsavel: 'prof.filtro-lab1' });
+  await pedir({ sala: 'lab-2', inicio: '2026-12-03T09:00:00-03:00', fim: '2026-12-03T10:00:00-03:00', responsavel: 'prof.filtro-lab2' });
+
+  // Quando filtro pelo lab-1
+  const resp = await fetch(`${base}/reservas?sala=lab-1`);
+  assert.equal(resp.status, 200);
+  const lista = await resp.json();
+
+  // Então só vêm reservas do lab-1
+  assert.ok(lista.length >= 1);
+  assert.ok(lista.every((r) => r.sala === 'lab-1'));
+  assert.ok(lista.some((r) => r.responsavel === 'prof.filtro-lab1'));
+  assert.ok(!lista.some((r) => r.responsavel === 'prof.filtro-lab2'));
+});
+
+test('CA-4: sala sem reservas devolve lista vazia', async () => {
+  const resp = await fetch(`${base}/reservas?sala=sala-inexistente`);
+  assert.equal(resp.status, 200);
+  assert.deepEqual(await resp.json(), []);
+});

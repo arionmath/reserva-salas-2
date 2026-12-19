@@ -1,6 +1,6 @@
 # SPEC-001 · Reservar sala
 
-- **Situação:** aprovada · CA-1 pronto · CA-3 em andamento (mensagem) · CA-2 no Lab 3
+- **Situação:** aprovada · CA-1 pronto · CA-3 pronto · CA-4 em andamento (filtro por sala) · CA-2 no Lab 3
 - **Dono:** coordenação do curso
 
 ## Problema
@@ -17,6 +17,9 @@ Professores (fazem a reserva) e secretaria (consulta a agenda). Cerca de 80 prof
   Outra sala no mesmo horário **não** é conflito.
 - **CA-3** · Dado o horário atual, quando peço uma reserva que começa no passado, então recebo 400
   com uma mensagem que informa a hora atual e que o início precisa ser agora ou depois.
+- **CA-4** · Dado reservas em salas diferentes, quando peço `GET /reservas?sala=lab-1`, então recebo 200
+  com apenas as reservas do `lab-1`. Sem o parâmetro `sala`, recebo todas. Sala sem reservas (ou
+  inexistente) devolve 200 com lista vazia.
 
 ## Fora de escopo
 Cancelamento (SPEC-002), reserva recorrente, aprovação, notificação por e-mail, login.
