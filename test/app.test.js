@@ -202,6 +202,129 @@ test('RN-2: responsável repetido na query vale a primeira ocorrência', async (
   });
 });
 
+test('RN-2: responsável só com espaços recebe 403', async () => {
+  await comAppNova(async ({ url }) => {
+    const criada = await criarReservaHttp(url);
+    const resp = await cancelarHttp(url, criada.id, ' ');
+    assert.equal(resp.status, 403);
+    assert.deepEqual(await resp.json(), { erro: 'apenas o responsável pode cancelar' });
+
+    const { body } = await getHttp(url, '/reservas');
+    assert.equal(body.find((r) => r.id === criada.id).status, 'ativa');
+  });
+});
+
+test('CA-2: reserva cancelada libera o mesmo horário no POST /reservas', async () => {
+  await comAppNova(async ({ url }) => {
+    const criada = await criarReservaHttp(url);
+
+    // Controle: com a reserva ativa, o mesmo horário é conflito.
+    const antes = await postReservaHttp(url, { responsavel: 'prof.bruno' });
+    assert.equal(antes.status, 409);
+
+    const cancelamento = await cancelarHttp(url, criada.id);
+    assert.equal(cancelamento.status, 200);
+
+    const depois = await postReservaHttp(url, { responsavel: 'prof.bruno' });
+    assert.equal(depois.status, 201);
+  });
+});
+
+test('CA-3: DELETE com id inexistente devolve 404', async () => {
+  await comAppNova(async ({ url }) => {
+    const criada = await criarReservaHttp(url);
+    const resp = await cancelarHttp(url, 999);
+    assert.equal(resp.status, 404);
+    assert.deepEqual(await resp.json(), { erro: 'reserva não encontrada' });
+
+    const { body } = await getHttp(url, '/reservas');
+    assert.equal(body.find((r) => r.id === criada.id).status, 'ativa');
+  });
+});
+
+test('CA-4: responsável diferente recebe 403 na rota HTTP e a reserva continua ativa', async () => {
+  await comAppNova(async ({ url }) => {
+    const criada = await criarReservaHttp(url);
+    for (const responsavel of ['prof.bruno', 'Prof.Ana']) {
+      const resp = await cancelarHttp(url, criada.id, responsavel);
+      assert.equal(resp.status, 403, `responsável ${JSON.stringify(responsavel)}`);
+      assert.deepEqual(await resp.json(), { erro: 'apenas o responsável pode cancelar' });
+    }
+
+    const { body } = await getHttp(url, '/reservas');
+    assert.equal(body.find((r) => r.id === criada.id).status, 'ativa');
+  });
+});
+
+test('CA-5: cancelar reserva já cancelada devolve 409 pela rota', async () => {
+  await comAppNova(async ({ url }) => {
+    const criada = await criarReservaHttp(url);
+    const primeiro = await cancelarHttp(url, criada.id);
+    assert.equal(primeiro.status, 200);
+
+    const segundo = await cancelarHttp(url, criada.id);
+    assert.equal(segundo.status, 409);
+    assert.deepEqual(await segundo.json(), { erro: 'reserva já cancelada' });
+
+    const { body } = await getHttp(url, '/reservas');
+    assert.equal(body.find((r) => r.id === criada.id).status, 'cancelada');
+  });
+});
+
+test('CA-6: reserva já iniciada devolve 409 pela rota e não muda', async () => {
+  await comAppNova(async ({ url, definirAgora }) => {
+    const criada = await criarReservaHttp(url);
+    definirAgora('2030-03-11T09:01:00-03:00');
+
+    const resp = await cancelarHttp(url, criada.id);
+    assert.equal(resp.status, 409);
+    assert.deepEqual(await resp.json(), { erro: 'reserva já iniciada não pode ser cancelada' });
+
+    const { body } = await getHttp(url, '/reservas');
+    assert.equal(body.find((r) => r.id === criada.id).status, 'ativa');
+  });
+});
+
+test('CA-9: id com formato inválido devolve 400 pela rota e não altera reservas', async () => {
+  await comAppNova(async ({ url }) => {
+    const criada = await criarReservaHttp(url);
+    const caminhos = [
+      '/reservas/abc?responsavel=prof.ana',
+      '/reservas/0?responsavel=prof.ana',
+      '/reservas/-1?responsavel=prof.ana',
+      '/reservas/1.5?responsavel=prof.ana',
+      '/reservas/?responsavel=prof.ana',
+    ];
+    for (const caminho of caminhos) {
+      const resp = await fetch(`${url}${caminho}`, { method: 'DELETE' });
+      assert.equal(resp.status, 400, `DELETE ${caminho}`);
+      assert.deepEqual(await resp.json(), { erro: 'id inválido' });
+    }
+
+    // RN-9: responsável ausente prevalece sobre id inválido.
+    const semResponsavel = await fetch(`${url}/reservas/abc`, { method: 'DELETE' });
+    assert.equal(semResponsavel.status, 400);
+    assert.deepEqual(await semResponsavel.json(), { erro: 'responsavel é obrigatório' });
+
+    const { body } = await getHttp(url, '/reservas');
+    assert.deepEqual(body.map((r) => [r.id, r.status]), [[criada.id, 'ativa']]);
+  });
+});
+
+test('CA-10: início exatamente igual a agora devolve 409 pela rota', async () => {
+  await comAppNova(async ({ url, definirAgora }) => {
+    const criada = await criarReservaHttp(url);
+    definirAgora('2030-03-11T09:00:00-03:00');
+
+    const resp = await cancelarHttp(url, criada.id);
+    assert.equal(resp.status, 409);
+    assert.deepEqual(await resp.json(), { erro: 'reserva já iniciada não pode ser cancelada' });
+
+    const { body } = await getHttp(url, '/reservas');
+    assert.equal(body.find((r) => r.id === criada.id).status, 'ativa');
+  });
+});
+
 // ---------------------------------------------------------------------------
 // SPEC-003 · Agenda do dia (GET /reservas?sala=...&data=...)
 // ---------------------------------------------------------------------------

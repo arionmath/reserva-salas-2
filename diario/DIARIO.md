@@ -16,7 +16,7 @@ Quem não registra o erro, repete o erro.
     Ver o que ele fez. Mostrar as diferenças.
     Chamar o revisor
 
-
+ 
 **3 acertos do agente:**
 - … Escreveu o minimo para passar
     Verificou uma permissão do hook

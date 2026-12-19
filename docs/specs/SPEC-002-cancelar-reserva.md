@@ -2,7 +2,7 @@
 
 | Campo   | Valor                      |
 | ------- | -------------------------- |
-| Status  | Rascunho                   |
+| Status  | Implementada                |
 | Data    | 2026-12-18                 |
 | Depende | SPEC-001 (reservar sala); ver seção 9 (CA-2 depende do CA-2 da SPEC-001) |
 
@@ -122,6 +122,8 @@ usado em `src/app.js` e na SPEC-001.
 - `inicio` exatamente igual a `agora`: já iniciada (RN-3, CA-10). É diferente
   da criação, que aceita começar agora (SPEC-001, CA-3) — decisão proposital.
 - `Prof.Ana` vs `prof.ana`: comparação exata → 403 (RN-2).
+- `responsavel` só com espaços (`?responsavel=%20`): não é vazio, então a
+  verificação de RN-9 passa e a comparação exata devolve 403.
 - `responsavel` repetido na query (`?responsavel=a&responsavel=b`): vale a
   primeira ocorrência.
 - Reserva cancelada **e** com `inicio` já passado: prevalece `409 reserva já
